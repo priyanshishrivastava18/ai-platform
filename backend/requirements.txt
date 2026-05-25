@@ -1,0 +1,51 @@
+# ==========================
+# WEB API
+# ==========================
+fastapi
+uvicorn[standard]
+websockets
+python-multipart
+pydantic
+
+# ==========================
+# ENV
+# ==========================
+python-dotenv
+
+# ==========================
+# AUDIO + TRANSCRIPTION
+# ==========================
+# Whisper is optional - install separately if needed:
+# pip install openai-whisper
+# For now using Ollama-based transcription fallback
+
+# ==========================
+# STREAMING (Aiven Kafka)
+# ==========================
+confluent-kafka
+
+# ==========================
+# VECTOR DB
+# ==========================
+chromadb
+
+# ==========================
+# RAG + LLM (Ollama-based, no OpenAI)
+# ==========================
+langchain
+langchain-community
+langchain-ollama
+
+# ==========================
+# ML + ANALYTICS
+# ==========================
+numpy
+scikit-learn
+textblob
+
+# ==========================
+# UTILITIES
+# ==========================
+requests
+httpx
+aiofiles

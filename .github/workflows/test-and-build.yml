@@ -1,0 +1,173 @@
+name: Test and Build
+
+on:
+  push:
+    branches: [ main, develop, feature/* ]
+  pull_request:
+    branches: [ main, develop ]
+
+env:
+  PYTHON_VERSION: '3.11'
+  NODE_VERSION: '18'
+
+jobs:
+  # Backend validation and testing
+  backend:
+    name: Backend CI
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: 📥 Checkout code
+      uses: actions/checkout@v3
+    
+    - name: 🐍 Set up Python ${{ env.PYTHON_VERSION }}
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ env.PYTHON_VERSION }}
+    
+    - name: 📦 Install dependencies
+      run: |
+        cd backend
+        pip install --upgrade pip
+        pip install -r requirements.txt
+    
+    - name: ✅ Validate Python files
+      run: |
+        cd backend
+        python -m py_compile ultra_simple_server.py
+        python -m py_compile simple_server.py
+        echo "✅ Python syntax validation passed"
+    
+    - name: 🧪 Test server import
+      run: |
+        cd backend
+        python -c "from ultra_simple_server import app; print('✅ Server imports successfully')"
+    
+    - name: 📊 Generate report
+      run: |
+        echo "Backend CI Status: ✅ PASSED"
+        echo "Python Version: ${{ env.PYTHON_VERSION }}"
+        echo "Dependencies: Installed"
+
+  # Frontend validation and build
+  frontend:
+    name: Frontend CI
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: 📥 Checkout code
+      uses: actions/checkout@v3
+    
+    - name: 📦 Set up Node.js ${{ env.NODE_VERSION }}
+      uses: actions/setup-node@v3
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+        cache-dependency-path: frontend/package-lock.json
+    
+    - name: 📦 Install dependencies
+      run: |
+        cd frontend
+        npm ci
+    
+    - name: 🏗️ Build frontend
+      run: |
+        cd frontend
+        npm run build
+    
+    - name: 📊 Build size report
+      run: |
+        cd frontend/build
+        du -sh . || echo "Build completed"
+        echo "✅ Frontend build successful"
+
+  # Extension validation
+  extension:
+    name: Extension CI
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: 📥 Checkout code
+      uses: actions/checkout@v3
+    
+    - name: ✅ Validate extension files
+      run: |
+        test -f extension/manifest.json && echo "✅ Manifest found"
+        test -f extension/popup.html && echo "✅ Popup HTML found"
+        test -f extension/popup.js && echo "✅ Popup JS found"
+        test -f extension/content.js && echo "✅ Content script found"
+        test -f extension/background.js && echo "✅ Background script found"
+    
+    - name: 🔍 Validate manifest.json
+      run: |
+        cd extension
+        python -m json.tool manifest.json > /dev/null && echo "✅ Manifest JSON is valid"
+
+  # HTML recorder validation
+  html-recorder:
+    name: HTML Recorder CI
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: 📥 Checkout code
+      uses: actions/checkout@v3
+    
+    - name: ✅ Validate HTML file
+      run: |
+        test -f teams_recorder.html && echo "✅ HTML recorder found"
+        grep -q "Teams Meeting Recorder" teams_recorder.html && echo "✅ HTML content valid"
+
+  # Docker build test
+  docker:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    
+    steps:
+    - name: 📥 Checkout code
+      uses: actions/checkout@v3
+    
+    - name: 🐳 Set up Docker Buildx
+      uses: docker/setup-buildx-action@v2
+    
+    - name: 🏗️ Build backend image
+      run: |
+        cd backend
+        docker build -t ai-platform-backend:${{ github.sha }} .
+        echo "✅ Backend Docker image built"
+    
+    - name: 🏗️ Build frontend image
+      run: |
+        cd frontend
+        docker build -t ai-platform-frontend:${{ github.sha }} .
+        echo "✅ Frontend Docker image built"
+
+  # Final status report
+  status-report:
+    name: CI Status Report
+    runs-on: ubuntu-latest
+    needs: [backend, frontend, extension, html-recorder]
+    if: always()
+    
+    steps:
+    - name: 📊 Generate CI Report
+      run: |
+        echo "=================================="
+        echo "🎉 CI Pipeline Status Report"
+        echo "=================================="
+        echo "Backend: ${{ needs.backend.result }}"
+        echo "Frontend: ${{ needs.frontend.result }}"
+        echo "Extension: ${{ needs.extension.result }}"
+        echo "HTML Recorder: ${{ needs.html-recorder.result }}"
+        echo "=================================="
+        
+        if [ "${{ needs.backend.result }}" == "success" ] && \
+           [ "${{ needs.frontend.result }}" == "success" ] && \
+           [ "${{ needs.extension.result }}" == "success" ] && \
+           [ "${{ needs.html-recorder.result }}" == "success" ]; then
+          echo "✅ All checks passed!"
+          exit 0
+        else
+          echo "⚠️ Some checks failed"
+          exit 1
+        fi

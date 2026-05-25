@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "AI Meeting Recorder",
+  "version": "1.1.0",
+  "description": "Record Zoom, Meet, Teams or any tab — stream audio to the AI platform for live transcription and analysis.",
+
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "tabCapture",
+    "storage",
+    "tabs"
+  ],
+
+  "host_permissions": [
+    "http://localhost:8000/*",
+    "http://localhost:3000/*",
+    "*://*.zoom.us/*",
+    "*://*.meet.google.com/*",
+    "*://*.teams.microsoft.com/*",
+    "*://*.webex.com/*",
+    "*://*.whereby.com/*"
+  ],
+
+  "background": {
+    "service_worker": "background.js"
+  },
+
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "AI Meeting Recorder"
+  },
+
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.zoom.us/*",
+        "*://meet.google.com/*",
+        "*://*.teams.microsoft.com/*",
+        "*://*.webex.com/*",
+        "*://*.whereby.com/*",
+        "*://*/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

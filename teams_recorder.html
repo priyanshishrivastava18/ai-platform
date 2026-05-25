@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teams Meeting Recorder</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        
+        .btn-start {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        
+        .btn-start:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-stop {
+            background: #ff4757;
+            color: white;
+        }
+        
+        .btn-stop:hover:not(:disabled) {
+            background: #ff3838;
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 14px;
+            display: none;
+        }
+        
+        .status.show { display: block; }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .status.recording {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .transcript-box {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+            display: none;
+        }
+        
+        .transcript-box.show { display: block; }
+        
+        .transcript-item {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: white;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .transcript-speaker {
+            font-weight: 600;
+            color: #667eea;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+        
+        .transcript-text {
+            color: #333;
+            font-size: 14px;
+        }
+        
+        .recording-indicator {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: #ff4757;
+            color: white;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .recording-indicator.show {
+            display: flex;
+        }
+        
+        .rec-dot {
+            width: 12px;
+            height: 12px;
+            background: white;
+            border-radius: 50%;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎙️ Teams Meeting Recorder</h1>
+        <p class="subtitle">Capture live audio from Teams meetings with real-time transcription</p>
+        
+        <div class="form-group">
+            <label for="meetingTitle">Meeting Title</label>
+            <input type="text" id="meetingTitle" placeholder="e.g., Sprint Planning Meeting" value="Teams Meeting">
+        </div>
+        
+        <div class="form-group">
+            <label for="speakerName">Your Name</label>
+            <input type="text" id="speakerName" placeholder="e.g., John Doe" value="Speaker">
+        </div>
+        
+        <div class="form-group">
+            <label for="audioSource">Audio Source</label>
+            <select id="audioSource">
+                <option value="microphone">🎤 Microphone (Your Voice)</option>
+                <option value="system">🔊 System Audio (VB Cable - All Participants)</option>
+            </select>
+        </div>
+        
+        <button class="btn btn-start" id="startBtn">▶ Start Recording</button>
+        <button class="btn btn-stop" id="stopBtn" disabled>■ Stop Recording</button>
+        
+        <div class="recording-indicator" id="recordingIndicator">
+            <div class="rec-dot"></div>
+            <span>Recording in progress... <span id="timer">00:00</span></span>
+        </div>
+        
+        <div class="status" id="status"></div>
+        
+        <div class="transcript-box" id="transcriptBox">
+            <h3 style="margin-bottom: 15px; color: #667eea;">Live Transcript</h3>
+            <div id="transcriptContent"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://127.0.0.1:5000';
+        let meetingId = null;
+        let ws = null;
+        let recognition = null;
+        let isRecording = false;
+        let startTime = null;
+        let timerInterval = null;
+
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const status = document.getElementById('status');
+        const transcriptBox = document.getElementById('transcriptBox');
+        const transcriptContent = document.getElementById('transcriptContent');
+        const recordingIndicator = document.getElementById('recordingIndicator');
+        const timer = document.getElementById('timer');
+
+        function showStatus(message, type) {
+            status.textContent = message;
+            status.className = `status show ${type}`;
+        }
+
+        function addTranscript(speaker, text) {
+            const item = document.createElement('div');
+            item.className = 'transcript-item';
+            item.innerHTML = `
+                <div class="transcript-speaker">${speaker} • ${new Date().toLocaleTimeString()}</div>
+                <div class="transcript-text">${text}</div>
+            `;
+            transcriptContent.appendChild(item);
+            transcriptBox.scrollTop = transcriptBox.scrollHeight;
+        }
+
+        function updateTimer() {
+            if (!startTime) return;
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+            const seconds = (elapsed % 60).toString().padStart(2, '0');
+            timer.textContent = `${minutes}:${seconds}`;
+        }
+
+        async function startRecording() {
+            const title = document.getElementById('meetingTitle').value.trim();
+            const speaker = document.getElementById('speakerName').value.trim();
+            
+            if (!title) {
+                showStatus('Please enter a meeting title', 'error');
+                return;
+            }
+
+            try {
+                showStatus('Creating meeting...', 'recording');
+                startBtn.disabled = true;
+
+                // Create meeting
+                const response = await fetch(`${API_URL}/api/meetings/start?title=${encodeURIComponent(title)}&user_id=web_${Date.now()}`, {
+                    method: 'POST'
+                });
+                
+                if (!response.ok) throw new Error('Failed to create meeting');
+                
+                const data = await response.json();
+                meetingId = data.meeting_id;
+
+                // Connect WebSocket
+                ws = new WebSocket(`ws://127.0.0.1:5000/ws/meeting/${meetingId}`);
+                
+                ws.onopen = () => {
+                    showStatus('✅ Connected! Starting speech recognition...', 'success');
+                    startSpeechRecognition(speaker);
+                };
+
+                ws.onmessage = (event) => {
+                    const msg = JSON.parse(event.data);
+                    if (msg.type === 'transcript') {
+                        addTranscript(msg.speaker, msg.text);
+                    }
+                };
+
+                ws.onerror = () => {
+                    showStatus('WebSocket connection error', 'error');
+                };
+
+                isRecording = true;
+                startTime = Date.now();
+                timerInterval = setInterval(updateTimer, 1000);
+                
+                stopBtn.disabled = false;
+                transcriptBox.classList.add('show');
+                recordingIndicator.classList.add('show');
+
+            } catch (error) {
+                showStatus(`Error: ${error.message}`, 'error');
+                startBtn.disabled = false;
+            }
+        }
+
+        function startSpeechRecognition(speaker) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            
+            if (!SpeechRecognition) {
+                showStatus('Speech recognition not supported in this browser', 'error');
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onresult = (event) => {
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    if (event.results[i].isFinal) {
+                        const text = event.results[i][0].transcript.trim();
+                        if (text && ws && ws.readyState === WebSocket.OPEN) {
+                            ws.send(JSON.stringify({
+                                type: 'text',
+                                text: text,
+                                speaker: speaker || 'Unknown'
+                            }));
+                        }
+                    }
+                }
+            };
+
+            recognition.onerror = (e) => {
+                if (e.error !== 'no-speech') {
+                    console.error('Speech recognition error:', e.error);
+                }
+            };
+
+            recognition.onend = () => {
+                if (isRecording) {
+                    setTimeout(() => recognition.start(), 100);
+                }
+            };
+
+            recognition.start();
+            showStatus('🎤 Recording... Speak into your microphone', 'recording');
+        }
+
+        async function stopRecording() {
+            isRecording = false;
+            stopBtn.disabled = true;
+            clearInterval(timerInterval);
+            recordingIndicator.classList.remove('show');
+
+            if (recognition) {
+                recognition.stop();
+                recognition = null;
+            }
+
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+
+            if (meetingId) {
+                try {
+                    await fetch(`${API_URL}/api/meetings/${meetingId}/end`, { method: 'POST' });
+                    showStatus('✅ Meeting ended successfully!', 'success');
+                } catch (error) {
+                    showStatus('Meeting ended (server unreachable)', 'success');
+                }
+            }
+
+            startBtn.disabled = false;
+        }
+
+        startBtn.addEventListener('click', startRecording);
+        stopBtn.addEventListener('click', stopRecording);
+
+        // Show initial status
+        showStatus('Ready to record. Click "Start Recording" to begin.', 'success');
+    </script>
+</body>
+</html>

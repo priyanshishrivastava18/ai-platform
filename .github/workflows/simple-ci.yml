@@ -1,0 +1,36 @@
+name: Simple CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # Quick validation
+  validate:
+    name: Quick Validation
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    - name: Check Python syntax
+      run: |
+        python -m py_compile backend/ultra_simple_server.py
+        echo "✅ Python syntax check passed"
+    
+    - name: Check if backend files exist
+      run: |
+        test -f backend/ultra_simple_server.py && echo "✅ Backend server found"
+        test -f backend/requirements.txt && echo "✅ Requirements file found"
+    
+    - name: Check if frontend files exist
+      run: |
+        test -f frontend/package.json && echo "✅ Frontend package.json found"
+        test -f teams_recorder.html && echo "✅ HTML recorder found"
+    
+    - name: Validation complete
+      run: |
+        echo "🎉 All validation checks passed!"
